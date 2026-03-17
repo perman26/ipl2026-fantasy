@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IPL 2026 — Fantasy League</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+
+<!-- ══════════════════════════════════════════════
+     CONFIG — fill these in before deploying
+     See SETUP GUIDE below
+═══════════════════════════════════════════════ -->
+<script>
+const CONFIG = {
+  CLIENT_ID:    '1013634349164-krq1be3prolsenhi9bjr3blhi37m86qn.apps.googleusercontent.com',
+  API_KEY:      'AIzaSyCrDwMZIdqwu1s7XETUNEV5lesjKz11ABU',
+  SHEET_ID:     '1ovce04r6gi79JDDf0SwUHkIPB_JZafkoVetneIEZjck',
+  ADMIN_EMAILS: ['pramod.bhosale.26@gmail.com'],   // comma-separate multiple admins
+  // Sheet tab names (must match exactly)
+  SHEET_INPUT:    'Input',
+  SHEET_RESULT:   'Result',
+  SHEET_SCHEDULE: 'schedule',
+  SHEET_PLAYERS:  'Players2',
+};
+</script>
+
+<style>
+:root {
+  --bg:#07070f;--surface:#111120;--surface2:#181830;--border:#252545;
+  --gold:#f0b429;--orange:#ff6b35;--blue:#4f8ef7;--green:#22c55e;--red:#ef4444;--purple:#a855f7;
+  --text:#e8e8f5;--dim:#6868a0;--muted:#30305a;
+  --r:12px;--display:'Bebas Neue',sans-serif;--body:'DM Sans',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 70% 40% at 15% 5%,rgba(79,142,247,.07) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 35% at 85% 95%,rgba(240,180,41,.05) 0%,transparent 60%);
+  pointer-events:none;z-index:0;}
+
+/* ── LAYOUT ── */
+.wrap{max-width:1300px;margin:0 auto;padding:0 20px;position:relative;z-index:1;}
+
+/* ── LOGIN SCREEN ── */
+#login-screen{
+  position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+  background:var(--bg);
+}
+.login-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:48px 56px;text-align:center;max-width:420px;width:100%;
+  box-shadow:0 24px 80px rgba(0,0,0,.6);
+}
+.login-logo{font-family:var(--display);font-size:64px;color:var(--gold);letter-spacing:3px;line-height:1;}
+.login-sub{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin:6px 0 32px;}
+.login-desc{font-size:14px;color:var(--dim);margin-bottom:28px;line-height:1.6;}
+.g-btn{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  background:#fff;color:#1f1f1f;border:none;border-radius:8px;
+  padding:12px 28px;font-size:15px;font-weight:600;cursor:pointer;
+  width:100%;transition:all .2s;font-family:var(--body);
+}
+.g-btn:hover{background:#f5f5f5;transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,.3);}
+.g-btn svg{width:20px;height:20px;flex-shrink:0;}
+.login-err{margin-top:16px;font-size:13px;color:var(--red);display:none;}
+
+/* ── HEADER ── */
+header{padding:24px 0 16px;border-bottom:1px solid var(--border);margin-bottom:28px;}
+.hinner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.hlogo{font-family:var(--display);font-size:clamp(28px,4vw,48px);color:var(--gold);letter-spacing:2px;line-height:1;}
+.htag{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin-top:4px;}
+.hright{display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+.user-pill{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:6px 14px 6px 8px;
+}
+.user-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;}
+.user-avatar-initials{
+  width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),var(--orange));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-size:14px;color:#07070f;
+}
+.user-name{font-size:13px;font-weight:500;}
+.admin-badge{font-size:10px;font-family:var(--mono);background:rgba(240,180,41,.15);color:var(--gold);border:1px solid rgba(240,180,41,.3);border-radius:20px;padding:2px 8px;letter-spacing:1px;}
+.logout-btn{font-size:12px;color:var(--dim);background:none;border:none;cursor:pointer;font-family:var(--body);transition:color .2s;}
+.logout-btn:hover{color:var(--red);}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:4px;margin-bottom:24px;background:var(--surface);padding:4px;border-radius:var(--r);width:fit-content;flex-wrap:wrap;}
+.tab{font-family:var(--body);font-size:13px;font-weight:500;padding:8px 18px;border-radius:8px;border:none;cursor:pointer;color:var(--dim);background:transparent;transition:all .2s;letter-spacing:.3px;}
+.tab.active{background:var(--gold);color:#07070f;font-weight:600;}
+.tab:hover:not(.active){color:var(--text);background:var(--surface2);}
+.tab.admin-tab{border:1px solid rgba(168,85,247,.3);color:var(--purple);}
+.tab.admin-tab.active{background:var(--purple);color:#fff;border-color:transparent;}
+
+/* ── PANELS ── */
+.panel{display:none;}
+.panel.active{display:block;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SECTION TITLE ── */
+.stitle{font-family:var(--display);font-size:26px;letter-spacing:1px;margin-bottom:18px;display:flex;align-items:center;gap:12px;}
+.stitle::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── PROGRESS ── */
+.pbar-wrap{height:3px;background:var(--border);border-radius:2px;margin-bottom:24px;overflow:hidden;}
+.pbar-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--orange));border-radius:2px;transition:width .5s ease;}
+
+/* ── MATCH CARDS ── */
+.match-list{display:grid;gap:10px;}
+.match-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 18px;display:grid;
+  grid-template-columns:44px 90px 16px 90px 70px 1fr 130px auto;
+  align-items:center;gap:10px;transition:border-color .2s;
+}
+.match-card:hover:not(.locked){border-color:rgba(240,180,41,.4);}
+.match-card.locked{opacity:.55;}
+.match-card.filled{border-left:3px solid var(--green);}
+.mno{font-family:var(--mono);font-size:11px;color:var(--dim);font-weight:600;text-align:center;}
+.mteam{font-family:var(--display);font-size:17px;text-align:center;line-height:1;}
+.mvs{font-size:10px;color:var(--muted);text-align:center;font-family:var(--mono);}
+.mpts{font-family:var(--mono);font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;text-align:center;white-space:nowrap;background:rgba(240,180,41,.08);color:var(--gold);border:1px solid rgba(240,180,41,.18);}
+.mpts.semi{background:rgba(79,142,247,.08);color:var(--blue);border-color:rgba(79,142,247,.2);}
+.mpts.final{background:rgba(255,107,53,.1);color:var(--orange);border-color:rgba(255,107,53,.25);}
+.mdate{font-size:11px;color:var(--dim);font-family:var(--mono);white-space:nowrap;}
+.mstatus{font-size:11px;font-family:var(--mono);text-align:right;white-space:nowrap;}
+.mstatus.open{color:var(--green);}
+.mstatus.locked{color:var(--red);}
+.mstatus.filled{color:var(--gold);}
+
+select.tsel{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:7px 10px;font-family:var(--body);font-size:13px;font-weight:500;
+  cursor:pointer;width:100%;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath fill='%236868a0' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;
+  transition:border-color .2s;
+}
+select.tsel:focus{outline:none;border-color:var(--gold);}
+select.tsel:disabled{opacity:.4;cursor:not-allowed;}
+select.tsel.picked{border-color:rgba(34,197,94,.4);color:var(--green);}
+select.tsel.winner-pick{border-color:rgba(240,180,41,.5);color:var(--gold);}
+select.tsel.loser-pick{border-color:rgba(239,68,68,.3);color:var(--red);}
+
+/* ── ADMIN WINNER INPUT ── */
+.winner-admin-sel{background:var(--surface2);border:1px solid rgba(168,85,247,.3);color:var(--purple);border-radius:8px;padding:7px 10px;font-family:var(--body);font-size:13px;cursor:pointer;width:100%;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath fill='%23a855f7' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;transition:all .2s;}
+.winner-admin-sel:focus{outline:none;border-color:var(--purple);}
+.winner-admin-sel.set{background:rgba(168,85,247,.1);color:var(--purple);}
+
+/* ── RESULT CARDS ── */
+.rcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px;}
+.rcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;}
+.rcard-lbl{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:2px;font-family:var(--mono);margin-bottom:6px;}
+.rcard-val{font-family:var(--display);font-size:34px;line-height:1;color:var(--gold);}
+.rcard-val.g{color:var(--green)}.rcard-val.b{color:var(--blue)}.rcard-val.o{color:var(--orange)}
+
+/* ── LEADERBOARD ── */
+.lb{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.lb-head{display:grid;grid-template-columns:46px 1fr 80px 70px 70px 80px 80px;padding:10px 18px;background:var(--surface2);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-family:var(--mono);border-bottom:1px solid var(--border);}
+.lb-row{display:grid;grid-template-columns:46px 1fr 80px 70px 70px 80px 80px;padding:13px 18px;border-bottom:1px solid rgba(37,37,69,.6);align-items:center;transition:background .15s;}
+.lb-row:last-child{border-bottom:none;}
+.lb-row:hover{background:var(--surface2);}
+.lb-row.me{background:rgba(240,180,41,.04);border-left:3px solid var(--gold);}
+.lrank{font-family:var(--display);font-size:20px;color:var(--muted);}
+.lrank.g1{color:var(--gold)}.lrank.g2{color:#a0a0c0}.lrank.g3{color:#cd7f32}
+.lname{font-weight:600;font-size:14px;}
+.lme{font-size:10px;color:var(--gold);font-family:var(--mono);margin-left:6px;}
+.lpts{font-family:var(--display);font-size:20px;color:var(--gold);text-align:center;}
+.lnum{font-family:var(--mono);font-size:13px;text-align:center;}
+.lw{color:var(--green)}.ll{color:var(--red)}
+.ldiff{font-family:var(--mono);font-size:12px;text-align:center;}
+.ldiff.p{color:var(--green)}.ldiff.n{color:var(--red)}.ldiff.z{color:var(--muted)}
+
+/* ── SCHEDULE ── */
+.sched-grid{display:grid;gap:8px;}
+.sched-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 18px;display:grid;grid-template-columns:44px 1fr auto auto;align-items:center;gap:14px;}
+.sched-card.upcoming{border-left:3px solid var(--gold);}
+.sched-card.live{border-left:3px solid var(--green);}
+.sched-card.past{border-left:3px solid var(--muted);opacity:.55;}
+.scard-match{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;}
+.scard-date{font-size:11px;color:var(--dim);font-family:var(--mono);}
+.stag{font-size:10px;font-family:var(--mono);padding:3px 10px;border-radius:20px;}
+.stag.live{background:rgba(34,197,94,.1);color:var(--green);}
+.stag.up{background:rgba(240,180,41,.1);color:var(--gold);}
+.stag.done{background:rgba(104,104,160,.1);color:var(--dim);}
+
+/* ── ADMIN PANEL ── */
+.admin-section{background:var(--surface);border:1px solid rgba(168,85,247,.2);border-radius:var(--r);padding:20px;margin-bottom:20px;}
+.admin-section h3{font-family:var(--display);font-size:20px;color:var(--purple);margin-bottom:16px;letter-spacing:1px;}
+.user-table{width:100%;border-collapse:collapse;}
+.user-table th{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);}
+.user-table td{padding:10px 12px;border-bottom:1px solid rgba(37,37,69,.5);font-size:13px;vertical-align:middle;}
+.user-table tr:last-child td{border-bottom:none;}
+.user-table tr:hover td{background:var(--surface2);}
+.add-user-form{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;}
+input.finput{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;font-family:var(--body);font-size:13px;flex:1;min-width:160px;transition:border-color .2s;}
+input.finput:focus{outline:none;border-color:var(--purple);}
+.btn{font-family:var(--body);font-size:13px;font-weight:600;padding:8px 18px;border-radius:8px;border:none;cursor:pointer;transition:all .2s;}
+.btn-purple{background:var(--purple);color:#fff;}.btn-purple:hover{background:#9333ea;transform:translateY(-1px);}
+.btn-red{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);}.btn-red:hover{background:rgba(239,68,68,.25);}
+.btn-gold{background:var(--gold);color:#07070f;}.btn-gold:hover{background:var(--orange);}
+.btn-sm{padding:5px 12px;font-size:12px;}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:20px;right:20px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:11px 18px;font-size:13px;z-index:500;animation:toastIn .25s ease;box-shadow:0 8px 24px rgba(0,0,0,.5);}
+.toast.s{border-color:var(--green);color:var(--green);}
+.toast.e{border-color:var(--red);color:var(--red);}
+.toast.i{border-color:var(--blue);color:var(--blue);}
+@keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── LOADING ── */
+.loading{display:flex;align-items:center;justify-content:center;gap:12px;padding:40px;color:var(--dim);font-family:var(--mono);font-size:13px;}
+.spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── RULES ── */
+.rules-list{display:grid;gap:10px;}
+.rule-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;display:flex;gap:12px;}
+.rnum{font-family:var(--display);font-size:26px;color:var(--gold);line-height:1;min-width:28px;}
+.rtxt{font-size:13px;color:var(--dim);line-height:1.65;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .match-card{grid-template-columns:36px 80px 14px 80px 1fr auto;}
+  .match-card>.mdate,.match-card>.mstatus{display:none;}
+  .lb-head,.lb-row{grid-template-columns:36px 1fr 70px 60px 60px;}
+  .lb-head>:nth-child(n+6),.lb-row>:nth-child(n+6){display:none;}
+}
+@media(max-width:600px){
+  .match-card{grid-template-columns:32px 1fr 1fr 60px 1fr;}
+  .match-card>.mvs,.match-card>.mno{display:none;}
+  .tabs{gap:2px;}
+  .tab{font-size:12px;padding:6px 12px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════ LOGIN ══════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">IPL 2026</div>
+    <div class="login-sub">Fantasy Prediction League</div>
+    <div class="login-desc">Sign in with your Google account to submit your match predictions.</div>
+    <button class="g-btn" onclick="signIn()">
+      <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Sign in with Google
+    </button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ APP ══════════════════════════════════ -->
+<div id="app" style="display:none">
+  <div class="wrap">
+    <header>
+      <div class="hinner">
+        <div>
+          <div class="hlogo">IPL 2026</div>
+          <div class="htag">Fantasy Prediction League</div>
+        </div>
+        <div class="hright">
+          <div style="display:flex;gap:16px;flex-wrap:wrap;" id="header-stats"></div>
+          <div class="user-pill">
+            <div class="user-avatar-initials" id="user-initials">?</div>
+            <span class="user-name" id="user-name-display">Loading…</span>
+            <span class="admin-badge" id="admin-badge" style="display:none">ADMIN</span>
+          </div>
+          <button class="logout-btn" onclick="signOut()">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="pbar-wrap"><div class="pbar-fill" id="pbar" style="width:0%"></div></div>
+
+    <div class="tabs" id="tabs-bar">
+      <button class="tab active" onclick="switchTab('input')">📋 My Picks</button>
+      <button class="tab" onclick="switchTab('result')">🏆 Results</button>
+      <button class="tab" onclick="switchTab('schedule')">📅 Schedule</button>
+      <button class="tab" onclick="switchTab('rules')">📜 Rules</button>
+      <button class="tab admin-tab" id="admin-tab" style="display:none" onclick="switchTab('admin')">⚙️ Admin</button>
+    </div>
+
+    <!-- MY PICKS -->
+    <div class="panel active" id="panel-input">
+      <div class="stitle">My Predictions</div>
+      <div id="picks-loading" class="loading"><div class="spinner"></div>Loading matches…</div>
+      <div class="match-list" id="match-list" style="display:none"></div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="panel" id="panel-result">
+      <div class="stitle">Leaderboard</div>
+      <div class="rcards">
+        <div class="rcard"><div class="rcard-lbl">Total Matches</div><div class="rcard-val" id="r-total">74</div></div>
+        <div class="rcard"><div class="rcard-lbl">Completed</div><div class="rcard-val b" id="r-done">0</div></div>
+        <div class="rcard"><div class="rcard-lbl">My Wins</div><div class="rcard-val g" id="r-mywins">0</div></div>
+        <div class="rcard"><div class="rcard-lbl">My Points</div><div class="rcard-val" id="r-mypts">0</div></div>
+      </div>
+      <div class="stitle" style="font-size:20px">Player Standings</div>
+      <div class="lb">
+        <div class="lb-head"><span>#</span><span>Player</span><span style="text-align:center">Points</span><span style="text-align:center">Wins</span><span style="text-align:center">Losses</span><span style="text-align:center">+/−</span><span style="text-align:center">Acc%</span></div>
+        <div id="lb-body"><div class="loading"><div class="spinner"></div>Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div class="panel" id="panel-schedule">
+      <div class="stitle">Match Schedule</div>
+      <div class="sched-grid" id="sched-grid"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- RULES -->
+    <div class="panel" id="panel-rules">
+      <div class="stitle">Rules</div>
+      <div class="rules-list" id="rules-list"></div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="panel" id="panel-admin">
+      <div class="stitle" style="color:var(--purple)">Admin Panel</div>
+
+      <!-- User Management -->
+      <div class="admin-section">
+        <h3>👥 Player Management</h3>
+        <table class="user-table" id="user-table">
+          <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Actions</th></tr></thead>
+          <tbody id="user-tbody"></tbody>
+        </table>
+        <div class="add-user-form" style="margin-top:16px">
+          <input class="finput" id="new-name" placeholder="Player name" />
+          <input class="finput" id="new-email" placeholder="Google email address" />
+          <button class="btn btn-purple" onclick="addUser()">+ Add Player</button>
+        </div>
+      </div>
+
+      <!-- Winner Entry -->
+      <div class="admin-section">
+        <h3>🏆 Set Match Winners</h3>
+        <p style="font-size:13px;color:var(--dim);margin-bottom:16px;">Only set the winner after the match is completed.</p>
+        <div id="admin-winners-list"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="syncToSheet()">💾 Sync All to Google Sheet</button>
+        <button class="btn btn-purple" onclick="loadAllData()">🔄 Reload Data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     GOOGLE IDENTITY + SHEETS API
+═══════════════════════════════════════════════════════════════ -->
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+// ═══════════════════════════════════════════
+// STATIC DATA
+// ═══════════════════════════════════════════
+const MATCHES = [];
+for(let i=1;i<=74;i++){
+  let pts=21;
+  if(i===1) pts=22;
+  if(i>=71&&i<=73) pts=51;
+  if(i===74) pts=101;
+  MATCHES.push({no:i,t1:null,t2:null,pts});
+}
+// Pre-fill known matches 1-20
+const KNOWN=[
+  [1,'SRH','RCB'],[2,'KKR','MI'],[3,'CSK','RR'],[4,'GT','PBKS'],[5,'DC','LSG'],
+  [6,'SRH','KKR'],[7,'PBKS','CSK'],[8,'MI','DC'],[9,'RR','GT'],[10,'LSG','SRH'],
+  [11,'CSK','RCB'],[12,'PBKS','KKR'],[13,'MI','RR'],[14,'GT','DC'],[15,'LSG','KKR'],
+  [16,'RCB','RR'],[17,'SRH','PBKS'],[18,'DC','CSK'],[19,'GT','LSG'],[20,'RCB','MI'],
+];
+KNOWN.forEach(([no,t1,t2])=>{ const m=MATCHES.find(x=>x.no===no); if(m){m.t1=t1;m.t2=t2;} });
+
+const SCHEDULE_DATA = [
+  [1,'3/28/2026','19:30'],[2,'3/29/2026','19:30'],[3,'3/30/2026','19:30'],[4,'3/31/2026','19:30'],
+  [5,'4/1/2026','19:30'],[6,'4/2/2026','19:30'],[7,'4/3/2026','19:30'],[8,'4/4/2026','15:30'],
+  [9,'4/4/2026','19:30'],[10,'4/5/2026','15:30'],[11,'4/5/2026','19:30'],[12,'4/6/2026','19:30'],
+  [13,'4/7/2026','19:30'],[14,'4/8/2026','19:30'],[15,'4/9/2026','19:30'],[16,'4/10/2026','19:30'],
+  [17,'4/11/2026','15:30'],[18,'4/11/2026','19:30'],[19,'4/12/2026','15:30'],[20,'4/12/2026','19:30'],
+];
+
+const TEAM_COLORS = {SRH:'#FF822A',KKR:'#4B0082',CSK:'#FFC107',GT:'#0B4EA2',DC:'#17449E',RCB:'#CC2222',MI:'#004BA0',RR:'#FF1744',PBKS:'#EDAF05',LSG:'#A0CFEA'};
+
+const RULES = [
+  'Update your prediction at least 1 hour before match start.',
+  'Requests for updating after the cut-off time will not be accepted.',
+  'Missing to update counts as a forfeit — bidding amount will be charged.',
+  'Points: League matches = 21 pts (Match 1 = 22 pts), Semis (71–73) = 51 pts, Final (74) = 101 pts.',
+  'Your profit depends on how many players picked the losing team.',
+  'A player who forgets to update will have their amount divided among winners.',
+  'If a technical issue prevents locking, entries after cut-off will be reverted.',
+  'Cut-off times: approx 6:49 PM (evening match) and 2:49 PM (afternoon match) IST.',
+];
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let currentUser = null;      // {name, email, picture}
+let isAdmin = false;
+let players = [];            // [{name, email}] — from sheet Players2
+let picks = {};              // {matchNo: {email: teamName}}
+let winners = {};            // {matchNo: teamName}
+let sheetMatches = [];       // matches from sheet (t1, t2 overrides)
+let tokenClient = null;
+let accessToken = null;
+
+// ═══════════════════════════════════════════
+// GOOGLE AUTH
+// ═══════════════════════════════════════════
+window.onload = () => {
+  if(CONFIG.CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com') {
+    showConfigWarning(); return;
+  }
+  initGIS();
+};
+
+function initGIS() {
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CONFIG.CLIENT_ID,
+    scope: 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
+    callback: handleToken,
+  });
+}
+
+function signIn() {
+  if(!tokenClient){ showErr('Google API not loaded. Check your CLIENT_ID config.'); return; }
+  tokenClient.requestAccessToken();
+}
+
+async function handleToken(resp) {
+  if(resp.error) { showErr('Sign-in failed: '+resp.error); return; }
+  accessToken = resp.access_token;
+  // Fetch user info
+  try {
+    const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers:{Authorization:'Bearer '+accessToken}
+    });
+    const u = await r.json();
+    currentUser = {name: u.name, email: u.email, picture: u.picture};
+    onSignedIn();
+  } catch(e) { showErr('Failed to get user info.'); }
+}
+
+function onSignedIn() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  // Set header
+  const ini = currentUser.name.split(' ').map(w=>w[0]).slice(0,2).join('');
+  document.getElementById('user-initials').textContent = ini;
+  document.getElementById('user-name-display').textContent = currentUser.name;
+  isAdmin = CONFIG.ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(currentUser.email.toLowerCase());
+  if(isAdmin) {
+    document.getElementById('admin-badge').style.display = 'inline-block';
+    document.getElementById('admin-tab').style.display = 'block';
+  }
+  loadAllData();
+}
+
+function signOut() {
+  google.accounts.oauth2.revoke(accessToken, ()=>{});
+  accessToken = null; currentUser = null;
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════
+// SHEETS API HELPERS
+// ═══════════════════════════════════════════
+async function sheetsGet(range) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SHEET_ID}/values/${encodeURIComponent(range)}`;
+  const r = await fetch(url, {headers:{Authorization:'Bearer '+accessToken}});
+  if(!r.ok) throw new Error('Sheets GET failed: '+r.status);
+  const d = await r.json();
+  return d.values || [];
+}
+
+async function sheetsUpdate(range, values) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SHEET_ID}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`;
+  const r = await fetch(url, {
+    method:'PUT',
+    headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
+    body: JSON.stringify({range, majorDimension:'ROWS', values})
+  });
+  if(!r.ok) throw new Error('Sheets UPDATE failed: '+r.status);
+  return r.json();
+}
+
+async function sheetsClear(range) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SHEET_ID}/values/${encodeURIComponent(range)}:clear`;
+  const r = await fetch(url, {method:'POST', headers:{Authorization:'Bearer '+accessToken}});
+  if(!r.ok) throw new Error('Sheets CLEAR failed: '+r.status);
+}
+
+async function sheetsAppend(range, values) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SHEET_ID}/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
+  const r = await fetch(url, {
+    method:'POST',
+    headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
+    body: JSON.stringify({range, majorDimension:'ROWS', values})
+  });
+  if(!r.ok) throw new Error('Sheets APPEND failed: '+r.status);
+  return r.json();
+}
+
+// ═══════════════════════════════════════════
+// DATA LOAD
+// ═══════════════════════════════════════════
+async function loadAllData() {
+  try {
+    await Promise.all([loadPlayers(), loadPicksAndWinners(), loadSheetMatches()]);
+    renderInput();
+    renderSchedule();
+    renderResults();
+    renderRules();
+    if(isAdmin) { renderAdminUsers(); renderAdminWinners(); }
+    updateHeaderStats();
+  } catch(e) {
+    toast('Error loading data: '+e.message, 'e');
+    console.error(e);
+  }
+}
+
+async function loadPlayers() {
+  // Players2 sheet: row1 = names, row2 = emails
+  try {
+    const rows = await sheetsGet(CONFIG.SHEET_PLAYERS+'!A1:Z2');
+    players = [];
+    if(rows[0]) {
+      rows[0].forEach((name, i) => {
+        const email = rows[1]?.[i] || '';
+        if(name) players.push({name: name.trim(), email: email.trim().toLowerCase()});
+      });
+    }
+  } catch(e) {
+    // Sheet might not have players yet
+    players = [];
+  }
+}
+
+async function loadSheetMatches() {
+  try {
+    const rows = await sheetsGet(CONFIG.SHEET_INPUT+'!A2:D75');
+    rows.forEach(row => {
+      const no = parseInt(row[0]);
+      if(!no) return;
+      const m = MATCHES.find(x=>x.no===no);
+      if(m) {
+        if(row[1]) m.t1 = row[1].trim();
+        if(row[2]) m.t2 = row[2].trim();
+        if(row[3]) m.pts = parseInt(row[3]) || m.pts;
+      }
+    });
+  } catch(e) {}
+}
+
+async function loadPicksAndWinners() {
+  // Input sheet columns:
+  // A=MatchNo, B=T1, C=T2, D=Pts, E..R=Player picks (by player index), S=WinningTeam, T=WinCount, U=LossCount
+  picks = {}; winners = {};
+  try {
+    const rows = await sheetsGet(CONFIG.SHEET_INPUT+'!A2:V75');
+    rows.forEach(row => {
+      const no = parseInt(row[0]);
+      if(!no) return;
+      // picks: columns E onward (index 4+) match player order
+      picks[no] = {};
+      players.forEach((p, i) => {
+        const val = row[4+i];
+        if(val && val.trim()) picks[no][p.email] = val.trim();
+      });
+      // winner in column S (index 18)
+      if(row[18] && row[18].trim()) winners[no] = row[18].trim();
+    });
+  } catch(e) { console.error('loadPicksAndWinners', e); }
+}
+
+// ═══════════════════════════════════════════
+// IS MATCH LOCKED?
+// ═══════════════════════════════════════════
+function getMatchLock(matchNo) {
+  const s = SCHEDULE_DATA.find(x=>x[0]===matchNo);
+  if(!s) return {locked:false, label:''};
+  const dt = new Date(s[1]+' '+s[2]);
+  const cutoff = new Date(dt.getTime()-60*60*1000); // 1hr before
+  const now = new Date();
+  if(now >= cutoff) return {locked:true, label: now>=dt ? 'Match ended' : 'Locked'};
+  const mins = Math.round((cutoff-now)/60000);
+  if(mins<120) return {locked:false, label:`Locks in ${mins}m`};
+  return {locked:false, label:''};
+}
+
+// ═══════════════════════════════════════════
+// RENDER: MY PICKS
+// ═══════════════════════════════════════════
+function renderInput() {
+  document.getElementById('picks-loading').style.display='none';
+  const list = document.getElementById('match-list');
+  list.style.display='grid';
+  list.innerHTML='';
+
+  const myEmail = currentUser.email.toLowerCase();
+  const myPlayer = players.find(p=>p.email===myEmail);
+
+  if(!myPlayer && !isAdmin) {
+    list.innerHTML=`<div style="padding:32px;text-align:center;color:var(--dim);font-size:14px;">
+      ⚠️ Your Google account (<b>${currentUser.email}</b>) is not registered in this league.<br>
+      Please ask the admin to add you.
+    </div>`;
+    return;
+  }
+
+  MATCHES.forEach(m => {
+    if(!m.t1||!m.t2) return; // skip TBD matches
+    const lock = getMatchLock(m.no);
+    const myPick = myPlayer ? (picks[m.no]?.[myEmail]||'') : '';
+    const winner = winners[m.no]||'';
+    const ptsClass = m.pts>=100?'final':m.pts>=50?'semi':'';
+    const sched = SCHEDULE_DATA.find(x=>x[0]===m.no);
+
+    // Count winners/losers for this match
+    let wCount=0, lCount=0, filled=0;
+    players.forEach(p=>{
+      const pick=picks[m.no]?.[p.email];
+      if(pick) filled++;
+      if(winner&&pick===winner) wCount++;
+      else if(winner&&pick&&pick!==winner) lCount++;
+    });
+
+    let pickClass='';
+    if(myPick&&winner) pickClass=myPick===winner?'winner-pick':'loser-pick';
+    else if(myPick) pickClass='picked';
+
+    const card = document.createElement('div');
+    card.className=`match-card${lock.locked?' locked':''}${myPick?' filled':''}`;
+
+    let selHtml='';
+    if(myPlayer) {
+      if(lock.locked||winner) {
+        const label = myPick||'—';
+        let icon='';
+        if(winner&&myPick===winner) icon='✅';
+        else if(winner&&myPick&&myPick!==winner) icon='❌';
+        selHtml=`<div style="font-family:var(--mono);font-size:13px;font-weight:600;padding:7px 10px;border-radius:8px;background:var(--surface2);color:var(--dim);text-align:center;">${icon} ${label}</div>`;
+      } else {
+        selHtml=`<select class="tsel ${pickClass}" onchange="savePick(${m.no},this)">
+          <option value="">— Pick winner —</option>
+          <option value="${m.t1}"${myPick===m.t1?' selected':''}>${m.t1}</option>
+          <option value="${m.t2}"${myPick===m.t2?' selected':''}>${m.t2}</option>
+        </select>`;
+      }
+    } else {
+      selHtml=`<div style="font-size:11px;color:var(--muted);text-align:center">Not registered</div>`;
+    }
+
+    card.innerHTML=`
+      <div class="mno">#${m.no}</div>
+      <div class="mteam" style="color:${TEAM_COLORS[m.t1]||'var(--gold)'}">${m.t1}</div>
+      <div class="mvs">vs</div>
+      <div class="mteam" style="color:${TEAM_COLORS[m.t2]||'var(--dim)'}">${m.t2}</div>
+      <div><span class="mpts ${ptsClass}">${m.pts}pts</span></div>
+      ${selHtml}
+      <div class="mdate">${sched?`${sched[1]} ${sched[2]} IST`:''}</div>
+      <div class="mstatus ${lock.locked?'locked':myPick?'filled':'open'}">${winner?'✅ '+winner:lock.locked?'🔒 Locked':lock.label||'Open'}</div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+async function savePick(matchNo, sel) {
+  const team = sel.value;
+  const myEmail = currentUser.email.toLowerCase();
+  const myPlayer = players.find(p=>p.email===myEmail);
+  if(!myPlayer) return;
+
+  const lock = getMatchLock(matchNo);
+  if(lock.locked) { toast('Match is locked!','e'); sel.value = picks[matchNo]?.[myEmail]||''; return; }
+
+  // Optimistic update
+  if(!picks[matchNo]) picks[matchNo]={};
+  if(team) picks[matchNo][myEmail]=team; else delete picks[matchNo][myEmail];
+
+  sel.className=`tsel ${team?'picked':''}`;
+
+  // Save to Google Sheet
+  try {
+    const playerIndex = players.findIndex(p=>p.email===myEmail);
+    const rowNum = matchNo+1; // row 2 = match 1
+    const col = String.fromCharCode(69+playerIndex); // E=0,F=1,...
+    await sheetsUpdate(`${CONFIG.SHEET_INPUT}!${col}${rowNum}`, [[team||'']]);
+    toast('Pick saved!','s');
+    sel.className=`tsel ${team?'picked':''}`;
+  } catch(e) {
+    toast('Save failed: '+e.message,'e');
+  }
+  updateHeaderStats();
+}
+
+// ═══════════════════════════════════════════
+// RENDER: RESULTS
+// ═══════════════════════════════════════════
+function renderResults() {
+  const myEmail = currentUser?.email?.toLowerCase();
+  let done=0, myWins=0, myPts=0;
+  MATCHES.forEach(m=>{
+    if(winners[m.no]) done++;
+    const pick=picks[m.no]?.[myEmail];
+    if(pick&&winners[m.no]) {
+      if(pick===winners[m.no]){myWins++;myPts+=m.pts;}
+    }
+  });
+  document.getElementById('r-done').textContent=done;
+  document.getElementById('r-mywins').textContent=myWins;
+  document.getElementById('r-mypts').textContent=myPts;
+
+  // Leaderboard
+  const lb = players.map(p=>{
+    let wins=0,losses=0,pts=0,filled=0;
+    MATCHES.forEach(m=>{
+      const pick=picks[m.no]?.[p.email];
+      if(pick) filled++;
+      if(winners[m.no]&&pick){
+        if(pick===winners[m.no]){wins++;pts+=m.pts;}
+        else losses++;
+      }
+    });
+    return {name:p.name,email:p.email,wins,losses,pts,diff:wins-losses,filled};
+  }).sort((a,b)=>b.pts-a.pts||b.wins-a.wins);
+
+  const body=document.getElementById('lb-body');
+  body.innerHTML='';
+  lb.forEach((row,i)=>{
+    const rankCls=i===0?'g1':i===1?'g2':i===2?'g3':'';
+    const me=row.email===myEmail;
+    const acc=row.wins+row.losses>0?Math.round(row.wins/(row.wins+row.losses)*100):0;
+    const diffCls=row.diff>0?'p':row.diff<0?'n':'z';
+    const d=document.createElement('div');
+    d.className=`lb-row${me?' me':''}`;
+    d.innerHTML=`
+      <div class="lrank ${rankCls}">${i+1}</div>
+      <div class="lname">${row.name}${me?'<span class="lme">YOU</span>':''}</div>
+      <div class="lpts">${row.pts}</div>
+      <div class="lnum lw">${row.wins}</div>
+      <div class="lnum ll">${row.losses}</div>
+      <div class="ldiff ${diffCls}">${row.diff>0?'+':''}${row.diff}</div>
+      <div class="lnum" style="color:var(--blue)">${acc}%</div>
+    `;
+    body.appendChild(d);
+  });
+}
+
+// ═══════════════════════════════════════════
+// RENDER: SCHEDULE
+// ═══════════════════════════════════════════
+function renderSchedule() {
+  const grid=document.getElementById('sched-grid');
+  grid.innerHTML='';
+  const now=new Date();
+  MATCHES.filter(m=>m.t1&&m.t2).forEach(m=>{
+    const s=SCHEDULE_DATA.find(x=>x[0]===m.no);
+    let status='upcoming',lbl='Upcoming',cls='up';
+    if(s){
+      const dt=new Date(s[1]+' '+s[2]);
+      if(now>new Date(dt.getTime()+3.5*3600*1000)){status='past';lbl='Completed';cls='done';}
+      else if(now>dt){status='live';lbl='🔴 LIVE';cls='live';}
+    }
+    const w=winners[m.no];
+    const card=document.createElement('div');
+    card.className=`sched-card ${status}`;
+    card.innerHTML=`
+      <div class="mno">#${m.no}</div>
+      <div class="scard-match">
+        <span style="color:${TEAM_COLORS[m.t1]||'var(--gold)'};font-family:var(--display);font-size:18px">${m.t1}</span>
+        <span style="font-size:10px;color:var(--muted)">vs</span>
+        <span style="color:${TEAM_COLORS[m.t2]||'var(--dim)'};font-family:var(--display);font-size:18px">${m.t2}</span>
+        ${w?`<span style="font-size:11px;color:var(--gold);font-family:var(--mono);margin-left:8px">→ ${w}</span>`:''}
+      </div>
+      <div class="scard-date">${s?`${s[1]} ${s[2]} IST`:'-'}</div>
+      <span class="stag ${cls}">${lbl}</span>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════
+// RENDER: RULES
+// ═══════════════════════════════════════════
+function renderRules() {
+  const el=document.getElementById('rules-list');
+  el.innerHTML=RULES.map((r,i)=>`<div class="rule-item"><div class="rnum">${i+1}</div><div class="rtxt">${r}</div></div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// RENDER: ADMIN — Users
+// ═══════════════════════════════════════════
+function renderAdminUsers() {
+  const tbody=document.getElementById('user-tbody');
+  tbody.innerHTML='';
+  players.forEach((p,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td style="color:var(--dim);font-family:var(--mono)">${i+1}</td>
+      <td><input class="finput" style="background:transparent;border:none;padding:4px 0;font-size:13px" value="${p.name}" onchange="editPlayer(${i},'name',this.value)" /></td>
+      <td><input class="finput" style="background:transparent;border:none;padding:4px 0;font-size:12px;color:var(--dim)" value="${p.email}" onchange="editPlayer(${i},'email',this.value)" /></td>
+      <td><button class="btn btn-red btn-sm" onclick="removePlayer(${i})">Remove</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function editPlayer(idx,field,val) {
+  players[idx][field]=val.trim().toLowerCase().replace(/^name$/,val.trim());
+  if(field==='name') players[idx].name=val.trim();
+  if(field==='email') players[idx].email=val.trim().toLowerCase();
+}
+
+function removePlayer(idx) {
+  if(!confirm(`Remove ${players[idx].name}?`)) return;
+  players.splice(idx,1);
+  renderAdminUsers();
+  toast('Player removed. Click "Sync All" to save.','i');
+}
+
+function addUser() {
+  const name=document.getElementById('new-name').value.trim();
+  const email=document.getElementById('new-email').value.trim().toLowerCase();
+  if(!name||!email){toast('Name and email required','e');return;}
+  if(players.find(p=>p.email===email)){toast('Email already exists','e');return;}
+  players.push({name,email});
+  document.getElementById('new-name').value='';
+  document.getElementById('new-email').value='';
+  renderAdminUsers();
+  toast('Player added. Click "Sync All" to save.','i');
+}
+
+// ═══════════════════════════════════════════
+// RENDER: ADMIN — Winners
+// ═══════════════════════════════════════════
+function renderAdminWinners() {
+  const el=document.getElementById('admin-winners-list');
+  el.innerHTML='';
+  MATCHES.filter(m=>m.t1&&m.t2).forEach(m=>{
+    const w=winners[m.no]||'';
+    const row=document.createElement('div');
+    row.style.cssText='display:grid;grid-template-columns:44px 90px 14px 90px 1fr 150px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML=`
+      <div class="mno">#${m.no}</div>
+      <div class="mteam" style="color:${TEAM_COLORS[m.t1]||'var(--gold)'};font-size:16px">${m.t1}</div>
+      <div class="mvs">vs</div>
+      <div class="mteam" style="color:${TEAM_COLORS[m.t2]||'var(--dim)'};font-size:16px">${m.t2}</div>
+      <div style="font-size:11px;color:var(--dim)"></div>
+      <select class="winner-admin-sel ${w?'set':''}" onchange="setWinner(${m.no},this)">
+        <option value="">— Set winner —</option>
+        <option value="${m.t1}"${w===m.t1?' selected':''}>${m.t1}</option>
+        <option value="${m.t2}"${w===m.t2?' selected':''}>${m.t2}</option>
+      </select>
+    `;
+    el.appendChild(row);
+  });
+}
+
+async function setWinner(matchNo, sel) {
+  const team=sel.value;
+  winners[matchNo]=team||undefined;
+  if(!team) delete winners[matchNo];
+  sel.classList.toggle('set',!!team);
+  // Save to sheet col S (index 18) = row matchNo+1
+  try {
+    const rowNum=matchNo+1;
+    await sheetsUpdate(`${CONFIG.SHEET_INPUT}!S${rowNum}`,[[team||'']]);
+    toast(team?`Winner set: ${team}`:'Winner cleared','s');
+    renderInput();renderResults();renderSchedule();
+  } catch(e){ toast('Save failed: '+e.message,'e'); }
+}
+
+// ═══════════════════════════════════════════
+// SYNC ALL TO SHEET
+// ═══════════════════════════════════════════
+async function syncToSheet() {
+  try {
+    toast('Syncing…','i');
+    // Players2: row1=names, row2=emails
+    const names=players.map(p=>p.name);
+    const emails=players.map(p=>p.email);
+    await sheetsClear(CONFIG.SHEET_PLAYERS+'!A1:Z2');
+    await sheetsUpdate(CONFIG.SHEET_PLAYERS+'!A1',[ names, emails ]);
+    toast('Synced to Google Sheet!','s');
+    await loadAllData();
+  } catch(e){ toast('Sync failed: '+e.message,'e'); }
+}
+
+// ═══════════════════════════════════════════
+// HEADER STATS + PROGRESS
+// ═══════════════════════════════════════════
+function updateHeaderStats() {
+  const known=MATCHES.filter(m=>m.t1&&m.t2).length;
+  const withWinner=Object.keys(winners).length;
+  const myEmail=currentUser?.email?.toLowerCase();
+  const myFilled=MATCHES.filter(m=>m.t1&&m.t2&&picks[m.no]?.[myEmail]).length;
+
+  document.getElementById('header-stats').innerHTML=`
+    <div style="text-align:center"><div style="font-family:var(--display);font-size:22px;color:var(--gold)">${withWinner}</div><div style="font-size:10px;color:var(--dim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1.5px">Results</div></div>
+    <div style="text-align:center"><div style="font-family:var(--display);font-size:22px;color:var(--green)">${myFilled}</div><div style="font-size:10px;color:var(--dim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1.5px">My Picks</div></div>
+    <div style="text-align:center"><div style="font-family:var(--display);font-size:22px;color:var(--blue)">${players.length}</div><div style="font-size:10px;color:var(--dim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1.5px">Players</div></div>
+  `;
+  const pct=known>0?Math.round(myFilled/known*100):0;
+  document.getElementById('pbar').style.width=pct+'%';
+}
+
+// ═══════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  document.querySelectorAll('.tab').forEach(b=>{
+    if(b.textContent.toLowerCase().includes(tab==='input'?'pick':tab==='admin'?'admin':tab.slice(0,4))) b.classList.add('active');
+  });
+  if(tab==='result') renderResults();
+  if(tab==='admin'&&isAdmin){renderAdminUsers();renderAdminWinners();}
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+let _toastTimer;
+function toast(msg,type='s'){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  t.textContent=msg;
+  document.body.appendChild(t);
+  clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>t.remove(),3000);
+}
+
+// ═══════════════════════════════════════════
+// CONFIG WARNING
+// ═══════════════════════════════════════════
+function showConfigWarning() {
+  document.getElementById('login-screen').innerHTML=`
+    <div class="login-box" style="max-width:560px;text-align:left">
+      <div class="login-logo" style="margin-bottom:8px">⚙️</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin-bottom:24px">Setup Required</div>
+      <p style="color:var(--dim);font-size:14px;line-height:1.7;margin-bottom:20px">
+        Before using this app, fill in the <code style="background:var(--surface2);padding:2px 6px;border-radius:4px;color:var(--gold)">CONFIG</code> block at the top of this file with your Google credentials. See the Setup Guide below.
+      </p>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px;font-family:var(--mono);font-size:12px;color:var(--dim);line-height:1.8">
+        CLIENT_ID: <span style="color:var(--gold)">from Google Cloud Console</span><br>
+        API_KEY: <span style="color:var(--gold)">from Google Cloud Console</span><br>
+        SHEET_ID: <span style="color:var(--gold)">from your Google Sheet URL</span><br>
+        ADMIN_EMAILS: <span style="color:var(--gold)">your email address</span>
+      </div>
+    </div>
+  `;
+}
+
+function showErr(msg) {
+  const e=document.getElementById('login-err');
+  if(e){e.textContent=msg;e.style.display='block';}
+  else toast(msg,'e');
+}
+</script>
+
+<!--
+╔══════════════════════════════════════════════════════════════════╗
+║                    📘  SETUP GUIDE                               ║
+╠══════════════════════════════════════════════════════════════════╣
+║                                                                  ║
+║  STEP 1 — Google Cloud Project                                   ║
+║  ─────────────────────────────                                   ║
+║  1. Go to https://console.cloud.google.com                       ║
+║  2. Create a new project (e.g. "IPL 2026 Fantasy")               ║
+║  3. Enable these APIs (APIs & Services > Library):               ║
+║     • Google Sheets API                                          ║
+║     • Google Identity (already enabled)                          ║
+║                                                                  ║
+║  STEP 2 — OAuth 2.0 Client ID                                    ║
+║  ────────────────────────────                                    ║
+║  1. APIs & Services > Credentials > Create Credentials           ║
+║     > OAuth client ID                                            ║
+║  2. Application type: Web application                            ║
+║  3. Authorized JavaScript origins:                               ║
+║     • http://localhost (for testing)                             ║
+║     • https://yourdomain.com (for production)                    ║
+║  4. Copy the Client ID → paste into CONFIG.CLIENT_ID             ║
+║                                                                  ║
+║  STEP 3 — API Key                                                ║
+║  ────────────────                                                ║
+║  1. Credentials > Create Credentials > API key                   ║
+║  2. Restrict it: API restrictions > Google Sheets API            ║
+║  3. Copy → paste into CONFIG.API_KEY                             ║
+║                                                                  ║
+║  STEP 4 — Google Sheet Setup                                     ║
+║  ────────────────────────────                                    ║
+║  Use your existing 2026_IPL.xlsx, upload to Google Sheets, OR    ║
+║  create a new sheet with these exact tab names:                  ║
+║    • Input                                                       ║
+║    • Result                                                      ║
+║    • schedule                                                     ║
+║    • Players2                                                    ║
+║                                                                  ║
+║  Players2 tab layout:                                            ║
+║    Row 1: Player 1  | Player 2  | Player 3 | ...                 ║
+║    Row 2: email1    | email2    | email3   | ...                  ║
+║                                                                  ║
+║  Input tab layout (columns):                                     ║
+║    A=MatchNo, B=Team1, C=Team2, D=Points,                        ║
+║    E..R = Player picks (1 col per player, same order as Players2)║
+║    S = Winning team (admin sets this)                            ║
+║    T = Win count (auto-calc), U = Loss count (auto-calc)         ║
+║                                                                  ║
+║  STEP 5 — Share the Sheet                                        ║
+║  ────────────────────────                                        ║
+║  Share the Google Sheet with:                                    ║
+║    • Editor access for the admin email                           ║
+║    • "Anyone with the link can view" for read access             ║
+║    (The OAuth token handles write access for logged-in users)    ║
+║                                                                  ║
+║  STEP 6 — Admin Emails                                           ║
+║  ────────────────────                                            ║
+║  In CONFIG.ADMIN_EMAILS, add the Gmail addresses of admins.      ║
+║  These users see the ⚙️ Admin tab.                              ║
+║                                                                  ║
+║  STEP 7 — Host the file                                          ║
+║  ────────────────────                                            ║
+║  Options (free):                                                  ║
+║    • GitHub Pages (just push this .html file)                    ║
+║    • Netlify Drop (drag & drop at netlify.com/drop)              ║
+║    • Vercel (vercel.com)                                         ║
+║                                                                  ║
+║  The URL you host on MUST match the Authorized JS origins        ║
+║  in your OAuth client settings.                                  ║
+║                                                                  ║
+╚══════════════════════════════════════════════════════════════════╝
+-->
+</body>
+</html>
